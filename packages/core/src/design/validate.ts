@@ -21,7 +21,11 @@ export type DesignIssue = Readonly<{
 export type ValidateDesignOptions = Readonly<{
   /** The print area the PRODUCT dictates (never trust the document's own canvas). */
   printArea: PrintArea;
-  measure: MeasureText;
+  /**
+   * Text measurer. Omit it where no font metrics are available (e.g. the save API
+   * before the print engine ships fonts): TEXT_OVERFLOW is then not checked.
+   */
+  measure?: MeasureText;
   /** Minimum effective resolution for images, from the product's print_spec.dpi. */
   minDpi: number;
 }>;
@@ -81,7 +85,7 @@ export function validateDesign(doc: DesignDocument, options: ValidateDesignOptio
           message: `Font size must be ${el.fit.minFontSizePt}–${el.fit.maxFontSizePt} pt`,
         });
       }
-      if (!fitText(el, measure).fits) {
+      if (measure && !fitText(el, measure).fits) {
         issues.push({
           code: "TEXT_OVERFLOW",
           severity: "error",

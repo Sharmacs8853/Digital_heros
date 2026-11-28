@@ -79,6 +79,31 @@ describe("editorReducer", () => {
     expect(isInside(rotatedBounds(first(far)), safeRect(AREA))).toBe(true);
   });
 
+  it("adds an image that keeps its aspect ratio and fits half the safe area", () => {
+    const s = run(createEditorState(AREA), {
+      type: "add-image",
+      id: "logo",
+      assetPath: "u1/logo.png",
+      naturalWidthPx: 1000,
+      naturalHeightPx: 250,
+    });
+    const img = s.doc.elements[0]!;
+    expect(img).toMatchObject({ type: "image", width: 45, height: 11.25 }); // 90 × 0.5, ratio 4:1
+    expect(s.selectedId).toBe("logo");
+    expect(isInside(rotatedBounds(img), safeRect(AREA))).toBe(true);
+  });
+
+  it("limits a tall image by height instead", () => {
+    const s = run(createEditorState(AREA), {
+      type: "add-image",
+      id: "tall",
+      assetPath: "u1/tall.png",
+      naturalWidthPx: 100,
+      naturalHeightPx: 400,
+    });
+    expect(s.doc.elements[0]).toMatchObject({ height: 25, width: 6.25 }); // 50 × 0.5, ratio 1:4
+  });
+
   it("removes the selected element and clears the selection", () => {
     const s = run(withText(), { type: "remove", id: "a" });
     expect(s.doc.elements).toEqual([]);

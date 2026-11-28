@@ -30,6 +30,13 @@ export type ElementPatch =
 export type EditorAction =
   | { type: "add-text"; id: string }
   | {
+      type: "add-image";
+      id: string;
+      assetPath: string;
+      naturalWidthPx: number;
+      naturalHeightPx: number;
+    }
+  | {
       type: "update";
       id: string;
       patch: ElementPatch;
@@ -103,11 +110,48 @@ export function newTextElement(id: string, area: PrintArea): TextElement {
   };
 }
 
+/** A new image: fits in half the safe area, keeps its aspect ratio, centred. */
+export function newImageElement(
+  asset: { id: string; assetPath: string; naturalWidthPx: number; naturalHeightPx: number },
+  area: PrintArea,
+): ImageElement {
+  const safe = safeRect(area);
+  const aspect = asset.naturalWidthPx / asset.naturalHeightPx;
+  let width = safe.width * 0.5;
+  let height = width / aspect;
+  if (height > safe.height * 0.5) {
+    height = safe.height * 0.5;
+    width = height * aspect;
+  }
+  return {
+    id: asset.id,
+    type: "image",
+    x: safe.x + (safe.width - width) / 2,
+    y: safe.y + (safe.height - height) / 2,
+    width,
+    height,
+    rotation: 0,
+    locked: false,
+    assetPath: asset.assetPath,
+    naturalWidthPx: asset.naturalWidthPx,
+    naturalHeightPx: asset.naturalHeightPx,
+  };
+}
+
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
     case "add-text": {
       if (state.doc.elements.length >= DESIGN_LIMITS.maxElements) return state;
       const element = newTextElement(action.id, state.printArea);
+      return {
+        ...commit(state, { ...state.doc, elements: [...state.doc.elements, element] }),
+        selectedId: element.id,
+      };
+    }
+
+    case "add-image": {
+      if (state.doc.elements.length >= DESIGN_LIMITS.maxElements) return state;
+      const element = newImageElement(action, state.printArea);
       return {
         ...commit(state, { ...state.doc, elements: [...state.doc.elements, element] }),
         selectedId: element.id,

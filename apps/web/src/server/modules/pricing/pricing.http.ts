@@ -25,6 +25,7 @@ export function pricingErrorResponse(error: unknown): Response {
     console.error(error); // our data is wrong: alert-worthy, but not the customer's fault
     return apiError(500, "PRICING_DATA_ERROR", "This product can't be priced right now");
   }
-  console.error(error);
+  // Log the full stack: the message alone ("cannot read x of undefined") rarely says where.
+  console.error("Unhandled API error", error instanceof Error ? (error.stack ?? error) : error);
   return apiError(500, "INTERNAL_ERROR", "Something went wrong");
 }

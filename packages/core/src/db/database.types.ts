@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -39,6 +39,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      designs: {
+        Row: {
+          config: Json
+          created_at: string
+          document: Json
+          id: string
+          name: string
+          product_id: string
+          schema_version: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          config: Json
+          created_at?: string
+          document: Json
+          id?: string
+          name?: string
+          product_id: string
+          schema_version?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          document?: Json
+          id?: string
+          name?: string
+          product_id?: string
+          schema_version?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "designs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       divisions: {
         Row: {
           created_at: string

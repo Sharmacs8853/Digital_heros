@@ -20,10 +20,18 @@ export {
 export { applyRecord, extractFields } from "./variable-data";
 export { fromDesignSearch, toDesignSearch, type DesignLinkConfig } from "./design-link";
 export {
+  assetPaths,
+  designConfigSchema,
+  saveDesignRequestSchema,
+  type DesignConfig,
+  type SaveDesignRequest,
+} from "./save-request";
+export {
   createEditorState,
   editorReducer,
   emptyDesign,
   HISTORY_LIMIT,
+  newImageElement,
   newTextElement,
   type EditorAction,
   type EditorState,

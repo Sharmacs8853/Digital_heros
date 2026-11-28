@@ -19,6 +19,8 @@ export type DesignCanvasProps = {
   measure: MeasureText;
   /** Proof preview: hide guides and handles, show only what will be printed. */
   preview: boolean;
+  /** Signed URLs for uploaded images, keyed by assetPath. */
+  assetUrls: Readonly<Record<string, string>>;
 };
 
 type Point = { x: number; y: number };
@@ -35,7 +37,7 @@ const HANDLE_PX = 10;
  * print area, so what you see is exactly what the print-file engine renders.
  * Guides: bleed (tinted, gets trimmed), trim line, safe area (dashed).
  */
-export function DesignCanvas({ state, dispatch, measure, preview }: DesignCanvasProps) {
+export function DesignCanvas({ state, dispatch, measure, preview, assetUrls }: DesignCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const [pxPerMm, setPxPerMm] = useState(4);
@@ -155,6 +157,7 @@ export function DesignCanvas({ state, dispatch, measure, preview }: DesignCanvas
             key={el.id}
             element={el}
             measure={measure}
+            imageUrl={el.type === "image" ? assetUrls[el.assetPath] : undefined}
             interactive={!preview}
             onPointerDown={(event) =>
               !el.locked &&
@@ -225,11 +228,13 @@ export function DesignCanvas({ state, dispatch, measure, preview }: DesignCanvas
 function ElementView({
   element,
   measure,
+  imageUrl,
   interactive,
   onPointerDown,
 }: {
   element: DesignElement;
   measure: MeasureText;
+  imageUrl: string | undefined;
   interactive: boolean;
   onPointerDown: (event: ReactPointerEvent) => void;
 }) {
@@ -252,7 +257,18 @@ function ElementView({
       />
       {element.type === "text" ? (
         <TextView element={element} measure={measure} showOverflow={interactive} />
+      ) : imageUrl ? (
+        <image
+          href={imageUrl}
+          x={element.x}
+          y={element.y}
+          width={element.width}
+          height={element.height}
+          preserveAspectRatio="none"
+          pointerEvents="none"
+        />
       ) : (
+        // URL missing (e.g. expired link): keep the space visible instead of hiding it.
         <rect
           x={element.x}
           y={element.y}
