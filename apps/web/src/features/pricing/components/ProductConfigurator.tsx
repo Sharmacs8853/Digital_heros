@@ -8,6 +8,8 @@ import {
   InvalidConfigurationError,
   minorUnitDigits,
   money,
+  resolvePrintArea,
+  toDesignSearch,
   type ConfigIssue,
   type ConfigurableProduct,
   type PriceBreakdown,
@@ -64,6 +66,16 @@ export function ProductConfigurator({ product, loginHref }: ProductConfiguratorP
     // `request` is rebuilt each render; these are its real inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product, width, height, quantity, options]);
+
+  // Link to the designer with the RESOLVED options, only when this config has a print area.
+  const designHref = (() => {
+    if (!result.ok) return null;
+    const resolved = Object.fromEntries(result.breakdown.selections.map((s) => [s.group, s.value]));
+    const config = { widthMm: request.widthMm, heightMm: request.heightMm, options: resolved };
+    return resolvePrintArea(product, config)
+      ? `/products/${product.slug}/design?${toDesignSearch(config)}`
+      : null;
+  })();
 
   const issueFor = (field: string) =>
     result.ok ? undefined : result.issues.find((i) => i.field === field)?.message;
@@ -171,8 +183,15 @@ export function ProductConfigurator({ product, loginHref }: ProductConfiguratorP
           </p>
         )}
 
+        {designHref && (
+          <Link href={designHref} className={buttonVariants({ fullWidth: true })}>
+            Design your artwork →
+          </Link>
+        )}
+
         <Button
           type="button"
+          variant={designHref ? "secondary" : "primary"}
           fullWidth
           disabled={!result.ok || saveState.status === "saving"}
           aria-busy={saveState.status === "saving"}

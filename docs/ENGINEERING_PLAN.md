@@ -56,11 +56,12 @@ Tick items as they ship. Every PRD testing-checklist item (§16) is marked **[T]
 
 ### Phase 3 — Designer & artwork
 
-- [ ] Design document schema (JSON scene graph) shared by client + server
-- [ ] Canvas editor: text, fonts, sizes, colours, logo upload, move/resize/rotate
-- [ ] **[T]** Print-area constraints (elements cannot leave the safe zone)
-- [ ] Per-placeholder fitting: shrink-to-fit, tracking, min/max font size
-- [ ] Undo/redo, autosave, saved designs
+- [x] Design document schema (JSON scene graph) shared by client + server — `packages/core/src/design` (schema, safe-area geometry, text fitting, validation, CSV placeholders; 30 tests)
+- [ ] Canvas editor: text, fonts, sizes, colours, logo upload, move/resize/rotate — SVG editor at `/products/[slug]/design` done (text, fonts, size, colour, align, move/resize/rotate, proof preview); **logo upload pending**
+- [x] **[T]** Print-area constraints (elements cannot leave the safe zone) — enforced in `editorReducer` on rotated bounds, re-checked by `validateDesign`
+- [x] Per-placeholder fitting: shrink-to-fit, tracking, min/max font size
+- [ ] Undo/redo, autosave, saved designs — undo/redo + on-device draft done; **saving to the account pending**
+- [x] Print areas per product / option (`print_spec`: safe margin, fixed areas, stamp sizes) — migration 0004
 - [ ] Upload path: PDF / SVG / AI / PNG with server-side preflight (DPI, size, type)
 
 ### Phase 4 — Cart, checkout, orders
@@ -818,18 +819,22 @@ app        → everything
 
 The PRD explicitly scores how ambiguity is resolved. Each row below becomes a file in `docs/adr/`.
 
-| #   | Ambiguity in PRD                                                                | Decision                                                                                                                    | Reason                                                              |
-| --- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 001 | Currency & tax: PRD says "VAT" and "Xero", but the company is in India (.co.in) | Tax rate and currency are **configurable** (`tax_rates`, `products.currency`); seed with INR + 18% labelled "Tax (GST/VAT)" | Works for any region without code changes                           |
-| 002 | "Quote" pipeline stage vs instant pricing (no quote forms)                      | `QUOTE` = a saved quote/cart line before payment; becomes `ORDER` on a successful payment webhook                           | Keeps the PRD pipeline without adding manual quoting                |
-| 003 | "Score / configuration of saved designs" (§10)                                  | Treated as "**Store** / configuration of saved designs", likely a typo; show saved designs with their configuration         | "Score" has no meaning in this domain; state this assumption openly |
-| 004 | Where server-side heavy jobs run on serverless                                  | Postgres-backed job queue + chunked worker endpoint; Inngest as the fallback                                                | No extra infra; chunks fit serverless time limits                   |
-| 005 | `.AI` upload (no browser renderer)                                              | Accept AI files saved with PDF compatibility; preflight server-side; reject others with a clear message                     | Most modern AI files are PDF-compatible                             |
-| 006 | Volume-discount price cliff                                                     | Allow it, show a `nextTier` nudge                                                                                           | Industry norm; transparent to the customer                          |
-| 007 | Can a guest check out?                                                          | Guests can configure and price; **login is required to design, save and order** (PRD: "initiate signup / first order")      | Proofs and reorder need an account                                  |
-| 008 | Server Actions vs REST                                                          | Versioned REST route handlers for the domain API                                                                            | A future mobile app needs a stable HTTP contract                    |
-| 009 | Admin roles granularity                                                         | Single `admin` role now; `role` column + policy layer ready for `production_staff` later                                    | Simplest thing that meets the PRD                                   |
-| 010 | Email provider                                                                  | Resend (or any SMTP) behind the `Mailer` adapter                                                                            | Swappable, free tier                                                |
+| #   | Ambiguity in PRD                                                                | Decision                                                                                                                      | Reason                                                                                                  |
+| --- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 001 | Currency & tax: PRD says "VAT" and "Xero", but the company is in India (.co.in) | Tax rate and currency are **configurable** (`tax_rates`, `products.currency`); seed with INR + 18% labelled "Tax (GST/VAT)"   | Works for any region without code changes                                                               |
+| 002 | "Quote" pipeline stage vs instant pricing (no quote forms)                      | `QUOTE` = a saved quote/cart line before payment; becomes `ORDER` on a successful payment webhook                             | Keeps the PRD pipeline without adding manual quoting                                                    |
+| 003 | "Score / configuration of saved designs" (§10)                                  | Treated as "**Store** / configuration of saved designs", likely a typo; show saved designs with their configuration           | "Score" has no meaning in this domain; state this assumption openly                                     |
+| 004 | Where server-side heavy jobs run on serverless                                  | Postgres-backed job queue + chunked worker endpoint; Inngest as the fallback                                                  | No extra infra; chunks fit serverless time limits                                                       |
+| 005 | `.AI` upload (no browser renderer)                                              | Accept AI files saved with PDF compatibility; preflight server-side; reject others with a clear message                       | Most modern AI files are PDF-compatible                                                                 |
+| 006 | Volume-discount price cliff                                                     | Allow it, show a `nextTier` nudge                                                                                             | Industry norm; transparent to the customer                                                              |
+| 007 | Can a guest check out?                                                          | Guests can configure and price; **login is required to design, save and order** (PRD: "initiate signup / first order")        | Proofs and reorder need an account                                                                      |
+| 008 | Server Actions vs REST                                                          | Versioned REST route handlers for the domain API                                                                              | A future mobile app needs a stable HTTP contract                                                        |
+| 009 | Admin roles granularity                                                         | Single `admin` role now; `role` column + policy layer ready for `production_staff` later                                      | Simplest thing that meets the PRD                                                                       |
+| 010 | Email provider                                                                  | Resend (or any SMTP) behind the `Mailer` adapter                                                                              | Swappable, free tier                                                                                    |
+| 011 | Monorepo vs single app                                                          | npm workspaces + Turborepo: `apps/web` + framework-free `packages/core`                                                       | PRD §14 future mobile app reuses pricing, design rules and schemas                                      |
+| 012 | Designer rendering technology (canvas library vs SVG)                           | Design = JSON scene graph in **mm** (`@dh/core/design`); editor renders it as **SVG**; server renders the same SVG to PDF/PNG | "What is approved matches what is printed" (PRD §6): one renderer model, no canvas-to-print translation |
+| 013 | Text fitting order (PRD names shrink-to-fit, tracking, min/max size)            | Keep chosen size → tighten tracking to `minTracking` → shrink in 0.1 pt steps to `minFontSizePt` → else `TEXT_OVERFLOW` error | Tracking first keeps text larger; deterministic, so proof = print file                                  |
+| 014 | Safe area vs bleed                                                              | Background fills the bleed; every element must stay inside trim − `safeMarginMm` (checked on rotated bounds)                  | Nothing important can be trimmed off; editor clamps on every move                                       |
 
 ---
 

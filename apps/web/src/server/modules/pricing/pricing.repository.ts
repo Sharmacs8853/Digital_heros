@@ -2,6 +2,7 @@ import "server-only";
 import {
   isCurrencyCode,
   PricingDataError,
+  printSpecSchema,
   qtyRulesSchema,
   sizeRulesSchema,
   type ConfigurableProduct,
@@ -16,7 +17,7 @@ export class PricingUnavailableError extends Error {
 
 const PRODUCT_COLUMNS = `
   id, slug, name, summary, pricing_model, currency, base_rate, min_unit_minor, setup_fee_minor,
-  size_rules, qty_rules, pricing_version,
+  size_rules, qty_rules, print_spec, pricing_version,
   divisions ( name ),
   tax_rates ( label, rate_bps ),
   option_groups ( code, label, input_type, is_required, sort_order,
@@ -66,7 +67,11 @@ export async function findProductBySlug(db: Db, slug: string): Promise<Configura
     sizeRules = parsed.data;
   }
 
+  const printSpec = printSpecSchema.safeParse(data.print_spec);
+  if (!printSpec.success) throw new PricingDataError(`Product ${slug} has invalid print_spec`);
+
   return {
+    printSpec: printSpec.data,
     id: data.id,
     slug: data.slug,
     name: data.name,

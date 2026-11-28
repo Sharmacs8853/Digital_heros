@@ -1,3 +1,4 @@
+import type { PrintSpec } from "../design/print-spec";
 import type { CurrencyCode } from "../money/money";
 import type { DecimalInput } from "./decimal";
 import type { QtyRules, SizeRules } from "./schemas";
@@ -60,6 +61,8 @@ export type ConfigurableProduct = Omit<PricedProduct, "optionGroups"> &
     summary: string | null;
     divisionName: string;
     optionGroups: readonly ConfigurableOptionGroup[];
+    /** Production settings and the designer's canvas source (bleed, DPI, print areas). */
+    printSpec: PrintSpec;
   }>;
 
 /** What the customer chose. Sent by the browser/mobile app; never trusted without validation. */
