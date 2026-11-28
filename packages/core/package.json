@@ -1,0 +1,21 @@
+{
+  "name": "@dh/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure, framework-free domain logic shared by web, server and a future mobile app.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "20",
+    "vitest": "^4.1.12"
+  }
+}

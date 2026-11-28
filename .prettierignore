@@ -1,0 +1,8 @@
+node_modules
+.next
+.turbo
+coverage
+dist
+package-lock.json
+*.pdf
+packages/core/src/db/database.types.ts

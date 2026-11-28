@@ -1,0 +1,31 @@
+{
+  "name": "digital-heroes",
+  "private": true,
+  "description": "Digital Heroes web-to-print platform (monorepo)",
+  "packageManager": "npm@10.8.2",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev --filter=@dh/web",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --linked >packages/core/src/db/database.types.ts"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "supabase": "^3.4.0",
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.3"
+  }
+}

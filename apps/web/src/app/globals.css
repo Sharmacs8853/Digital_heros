@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — "boutique industrial" (PRD §12, ENGINEERING_PLAN §4).
+ * Components use these via Tailwind classes (bg-paper, text-ink, bg-accent …).
+ * Never hard-code hex values or ad-hoc durations inside components.
+ */
+@theme {
+  /* Neutral warm base */
+  --color-paper: #f5f1e8;
+  --color-paper-raised: #fbf9f4;
+  --color-line: #ddd6c6;
+  --color-ink: #16180f;
+  --color-ink-muted: #5c5f52;
+
+  /* One confident accent drives every call to action */
+  --color-accent: #e0531f;
+  --color-accent-hover: #c44413;
+  --color-accent-ink: #ffffff;
+
+  /* Status (pipeline, proofs, validation) */
+  --color-success: #2f7d4f;
+  --color-warning: #b7791f;
+  --color-danger: #b3261e;
+  --color-info: #2b5c8a;
+
+  /* Typography: geometric display, legible body, mono for specs & IDs */
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* Shape */
+  --radius-control: 0.5rem;
+  --radius-card: 0.875rem;
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

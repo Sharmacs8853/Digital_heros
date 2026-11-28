@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# build output
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# tooling caches
+.turbo/
+coverage/
+.vercel/
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# env files — NEVER commit real secrets (PRD §15). Only the example is tracked.
+.env
+.env.*
+!.env.example
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.pem
+*.log
+
+# local tooling settings
+.claude/settings.local.json
