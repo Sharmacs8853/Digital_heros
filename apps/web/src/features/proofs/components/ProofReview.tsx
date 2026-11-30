@@ -11,6 +11,8 @@ export type ProofReviewProps = {
   lineNo: number;
   /** Link to edit the saved design this line came from, if it still exists. */
   editHref: string | null;
+  /** Rows in the uploaded CSV (variable data); the proof shows row 1. */
+  variableRowCount?: number | null;
   proofs: {
     versions: {
       id: string;
@@ -35,7 +37,13 @@ export type ProofReviewProps = {
 const when = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
 /** PRD §8: see the proof, approve it or ask for changes, and see every version. */
-export function ProofReview({ orderId, lineNo, editHref, proofs }: ProofReviewProps) {
+export function ProofReview({
+  orderId,
+  lineNo,
+  editHref,
+  proofs,
+  variableRowCount,
+}: ProofReviewProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState(false);
@@ -132,6 +140,9 @@ export function ProofReview({ orderId, lineNo, editHref, proofs }: ProofReviewPr
           <figcaption className="text-xs text-ink-muted">
             Exactly what will be printed. The dashed line is where it’s cut; anything outside it is
             trimmed off.
+            {variableRowCount
+              ? ` Showing row 1 of ${variableRowCount} from your CSV; every row was checked to fit.`
+              : ""}
           </figcaption>
         </figure>
       )}

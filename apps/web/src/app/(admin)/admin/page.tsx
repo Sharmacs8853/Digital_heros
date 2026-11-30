@@ -9,7 +9,7 @@ import {
   type CurrencyCode,
 } from "@dh/core";
 import { Badge } from "@/components/atoms";
-import { SendProofButton } from "@/features/proofs";
+import { PrintFilesPanel, SendProofButton } from "@/features/proofs";
 import { requireAdmin } from "@/server/shared/auth";
 import { createServerDb } from "@/server/shared/supabase-server";
 import { listProductsForAdmin } from "@/server/modules/catalog";
@@ -67,53 +67,62 @@ async function AdminOrders() {
           </p>
           <ul className="mt-3 flex flex-col gap-1.5 border-t border-line pt-3">
             {order.lines.map((line) => (
-              <li
-                key={line.lineNo}
-                className="flex flex-wrap items-center justify-between gap-2 text-sm"
-              >
-                <span className="flex flex-col gap-0.5">
-                  <span>
-                    L{line.lineNo} · {line.designName}{" "}
-                    <span className="text-ink-muted">
-                      ({line.productName}, {line.quantity} units)
+              <li key={line.lineNo} className="flex flex-col gap-2 py-1 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex flex-col gap-0.5">
+                    <span>
+                      L{line.lineNo} · {line.designName}{" "}
+                      <span className="text-ink-muted">
+                        ({line.productName}, {line.quantity} units)
+                      </span>
+                    </span>
+                    <span className="text-xs text-ink-muted">
+                      {line.latestProof
+                        ? `Proof v${line.latestProof.version}: ${PROOF_STATUS_LABELS[line.latestProof.status]}`
+                        : "No proof sent yet"}
                     </span>
                   </span>
-                  <span className="text-xs text-ink-muted">
-                    {line.latestProof
-                      ? `Proof v${line.latestProof.version}: ${PROOF_STATUS_LABELS[line.latestProof.status]}`
-                      : "No proof sent yet"}
+                  <span className="flex items-center gap-3 font-mono text-xs">
+                    {line.latestProof?.status !== "approved" && (
+                      <SendProofButton
+                        orderId={order.id}
+                        lineNo={line.lineNo}
+                        label={
+                          line.latestProof
+                            ? `Send proof v${line.latestProof.version + 1}`
+                            : "Send proof v1"
+                        }
+                      />
+                    )}
+                    {/* Quick preview of the current artwork snapshot (not the print files). */}
+                    <span className="text-ink-muted">Preview:</span>
+                    <a
+                      className="text-accent underline-offset-4 hover:underline"
+                      href={renderHref(order.id, line.lineNo, "png")}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      PNG
+                    </a>
+                    <a
+                      className="text-accent underline-offset-4 hover:underline"
+                      href={renderHref(order.id, line.lineNo, "pdf")}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      PDF
+                    </a>
                   </span>
-                </span>
-                <span className="flex items-center gap-3 font-mono text-xs">
-                  {line.latestProof?.status !== "approved" && (
-                    <SendProofButton
-                      orderId={order.id}
-                      lineNo={line.lineNo}
-                      label={
-                        line.latestProof
-                          ? `Send proof v${line.latestProof.version + 1}`
-                          : "Send proof v1"
-                      }
-                    />
-                  )}
-                  {/* Plain <a>: these are file downloads from an API route, not pages. */}
-                  <a
-                    className="text-accent underline-offset-4 hover:underline"
-                    href={renderHref(order.id, line.lineNo, "png")}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    PNG
-                  </a>
-                  <a
-                    className="text-accent underline-offset-4 hover:underline"
-                    href={renderHref(order.id, line.lineNo, "pdf")}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    PDF
-                  </a>
-                </span>
+                </div>
+                <PrintFilesPanel
+                  orderId={order.id}
+                  lineNo={line.lineNo}
+                  approvedVersion={
+                    line.latestProof?.status === "approved" ? line.latestProof.version : null
+                  }
+                  job={line.printJob}
+                  files={line.printFiles}
+                />
               </li>
             ))}
           </ul>

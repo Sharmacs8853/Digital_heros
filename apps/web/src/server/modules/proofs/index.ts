@@ -9,3 +9,8 @@ export {
   type ProofView,
 } from "./proofs.service";
 export { proofsErrorResponse } from "./proofs.http";
+export {
+  getOrderVariableData,
+  uploadVariableData,
+  type VariableDataSummary,
+} from "./variable-data.service";

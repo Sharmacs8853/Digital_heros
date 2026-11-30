@@ -17,7 +17,13 @@ export {
   type DesignIssueCode,
   type ValidateDesignOptions,
 } from "./validate";
-export { applyRecord, extractFields } from "./variable-data";
+export {
+  applyRecord,
+  checkVariableData,
+  extractFields,
+  type VariableDataIssue,
+} from "./variable-data";
+export { CSV_LIMITS, CsvError, parseCsv, type CsvData } from "./csv";
 export { layoutText, renderDesignSvg, type RenderSvgOptions, type TextLayout } from "./render-svg";
 export { fromDesignSearch, toDesignSearch, type DesignLinkConfig } from "./design-link";
 export {

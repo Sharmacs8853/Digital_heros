@@ -5,6 +5,7 @@ import {
   ProofConflictError,
   ProofNotFoundError,
   ProofsUnavailableError,
+  VariableDataRejectedError,
 } from "./proofs.errors";
 
 export function proofsErrorResponse(error: unknown): Response {
@@ -12,6 +13,9 @@ export function proofsErrorResponse(error: unknown): Response {
   if (error instanceof ProofConflictError) return apiError(409, "CONFLICT", error.message);
   if (error instanceof ArtworkRejectedError) {
     return apiError(422, "ARTWORK_REJECTED", error.message, error.issues);
+  }
+  if (error instanceof VariableDataRejectedError) {
+    return apiError(422, "CSV_REJECTED", error.message, error.problems);
   }
   if (error instanceof ProofsUnavailableError) {
     console.error(error);

@@ -21,6 +21,17 @@ export class ArtworkRejectedError extends Error {
   }
 }
 
+/** The CSV can't be used (→ 422, with row-numbered problems). */
+export class VariableDataRejectedError extends Error {
+  override name = "VariableDataRejectedError";
+  constructor(
+    message: string,
+    readonly problems: readonly { row: number | null; message: string }[] = [],
+  ) {
+    super(message);
+  }
+}
+
 /** Storage / database failure (→ 503). */
 export class ProofsUnavailableError extends Error {
   override name = "ProofsUnavailableError";

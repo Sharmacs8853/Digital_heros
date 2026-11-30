@@ -1,5 +1,7 @@
 import "server-only";
 import {
+  applyRecord,
+  checkVariableData,
   designDocumentSchema,
   hasBlockingIssues,
   printSpecSchema,
@@ -10,12 +12,18 @@ import {
 } from "@dh/core";
 import type { Db } from "@/server/shared/db";
 import { findDesignById } from "@/server/modules/designs";
-import { loadServerMeasure, renderDesignFiles, storageImageLoader } from "@/server/modules/print";
+import {
+  loadRows,
+  loadServerMeasure,
+  renderDesignFiles,
+  storageImageLoader,
+} from "@/server/modules/print";
 import {
   ArtworkRejectedError,
   ProofConflictError,
   ProofNotFoundError,
   ProofsUnavailableError,
+  VariableDataRejectedError,
 } from "./proofs.errors";
 
 const PROOFS_BUCKET = "proofs";
@@ -200,7 +208,10 @@ export async function createProof(
   }
   const version = Math.max(0, ...existing.map((p) => p.version)) + 1;
 
-  const doc = designDocumentSchema.parse(line.design_document);
+  const template = designDocumentSchema.parse(line.design_document);
+  // Variable data: the proof shows row 1 filled in; the print job renders every row.
+  const rows = await loadRows(adminDb, line.id);
+  const doc = rows?.[0] ? applyRecord(template, rows[0]).doc : template;
   const spec = line.products ? printSpecSchema.parse(line.products.print_spec) : null;
   const files = await renderDesignFiles(doc, {
     dpi: Math.min(PROOF_DPI, spec?.dpi ?? PROOF_DPI),
@@ -339,6 +350,26 @@ export async function submitUpdatedArtwork(
   });
   if (hasBlockingIssues(issues)) {
     throw new ArtworkRejectedError("Fix the errors in your design first", issues);
+  }
+
+  // A CSV is already uploaded for this line: every row must still work with the new artwork.
+  const { data: dataSet } = await adminDb
+    .from("variable_data_sets")
+    .select("columns, rows")
+    .eq("order_item_id", line.id)
+    .maybeSingle();
+  if (dataSet) {
+    const problems = checkVariableData(
+      design.document,
+      { columns: dataSet.columns, rows: dataSet.rows as Record<string, string>[] },
+      await loadServerMeasure(),
+    );
+    if (problems.length > 0) {
+      throw new VariableDataRejectedError(
+        "Your uploaded CSV doesn't work with the updated design. Fix the design or upload a new CSV.",
+        problems,
+      );
+    }
   }
 
   const { error: updateError } = await adminDb

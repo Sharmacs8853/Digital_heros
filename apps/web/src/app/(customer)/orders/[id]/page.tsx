@@ -11,13 +11,13 @@ import {
 } from "@dh/core";
 import { Alert, Badge, buttonVariants } from "@/components/atoms";
 import { PaymentPendingRefresher } from "@/features/orders";
-import { ProofReview } from "@/features/proofs";
+import { ProofReview, VariableDataUpload } from "@/features/proofs";
 import { requireUser } from "@/server/shared/auth";
 import { createAdminDb } from "@/server/shared/db-admin";
 import { getStripe } from "@/server/shared/stripe";
 import { createServerDb } from "@/server/shared/supabase-server";
 import { confirmBySessionId, findOrder } from "@/server/modules/orders";
-import { getOrderProofs } from "@/server/modules/proofs";
+import { getOrderProofs, getOrderVariableData } from "@/server/modules/proofs";
 
 export const metadata: Metadata = { title: "Your order" };
 
@@ -64,7 +64,12 @@ async function OrderDetailView({ params, searchParams }: Pick<Props, "params" | 
 
   const fmt = (minor: number) => formatMoney(money(minor, order.currency as CurrencyCode));
   const paid = order.status !== "quote" && order.status !== "cancelled";
-  const proofs = paid ? await getOrderProofs(db, createAdminDb(), order.id, user.id) : {};
+  const [proofs, variableData] = paid
+    ? await Promise.all([
+        getOrderProofs(db, createAdminDb(), order.id, user.id),
+        getOrderVariableData(db, order.id),
+      ])
+    : [{}, {}];
 
   return (
     <>
@@ -152,7 +157,17 @@ async function OrderDetailView({ params, searchParams }: Pick<Props, "params" | 
               <p className="text-sm font-medium">
                 L{line.lineNo} · {line.designName}
               </p>
+              {line.variableFields.length > 0 && (
+                <VariableDataUpload
+                  orderId={order.id}
+                  lineNo={line.lineNo}
+                  fields={line.variableFields}
+                  current={variableData[line.id] ?? null}
+                  locked={Boolean(proofs[line.id]?.approved)}
+                />
+              )}
               <ProofReview
+                variableRowCount={variableData[line.id]?.rowCount ?? null}
                 orderId={order.id}
                 lineNo={line.lineNo}
                 editHref={

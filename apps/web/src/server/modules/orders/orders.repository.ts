@@ -1,5 +1,14 @@
 import "server-only";
-import type { CartTotals, Json, OrderStatus, PriceBreakdown, ProofStatus } from "@dh/core";
+import {
+  designDocumentSchema,
+  extractFields,
+  type CartTotals,
+  type Enums,
+  type Json,
+  type OrderStatus,
+  type PriceBreakdown,
+  type ProofStatus,
+} from "@dh/core";
 import type { Db } from "@/server/shared/db";
 import { OrdersUnavailableError } from "./orders.errors";
 
@@ -110,6 +119,8 @@ export type OrderSummary = {
 
 export type OrderLine = {
   id: string;
+  /** {{fields}} the artwork uses; non-empty = this line needs a CSV (variable data). */
+  variableFields: string[];
   lineNo: number;
   productName: string;
   productSlug: string;
@@ -149,7 +160,7 @@ export async function findOrder(db: Db, id: string): Promise<OrderDetail | null>
     .select(
       `${SUMMARY_COLUMNS}, stripe_checkout_session_id, subtotal_net_minor, discount_minor,
        setup_fees_minor, tax_minor,
-       lines:order_items ( id, line_no, product_name, product_slug, design_id, design_name,
+       lines:order_items ( id, design_document, line_no, product_name, product_slug, design_id, design_name,
                            quantity, total_minor, breakdown )`,
     )
     .eq("id", id)
@@ -166,17 +177,21 @@ export async function findOrder(db: Db, id: string): Promise<OrderDetail | null>
     taxMinor: data.tax_minor,
     lines: [...data.lines]
       .sort((a, b) => a.line_no - b.line_no)
-      .map((l) => ({
-        id: l.id,
-        lineNo: l.line_no,
-        productName: l.product_name,
-        productSlug: l.product_slug,
-        designId: l.design_id,
-        designName: l.design_name,
-        quantity: l.quantity,
-        totalMinor: l.total_minor,
-        breakdown: l.breakdown as unknown as PriceBreakdown,
-      })),
+      .map((l) => {
+        const doc = designDocumentSchema.safeParse(l.design_document);
+        return {
+          id: l.id,
+          variableFields: doc.success ? extractFields(doc.data) : [],
+          lineNo: l.line_no,
+          productName: l.product_name,
+          productSlug: l.product_slug,
+          designId: l.design_id,
+          designName: l.design_name,
+          quantity: l.quantity,
+          totalMinor: l.total_minor,
+          breakdown: l.breakdown as unknown as PriceBreakdown,
+        };
+      }),
   };
 }
 
@@ -194,6 +209,20 @@ export type AdminOrderRow = {
     designName: string;
     quantity: number;
     latestProof: { version: number; status: ProofStatus } | null;
+    /** Latest print job for this line, and the files it produced (admins only). */
+    printJob: {
+      status: Enums<"print_job_status">;
+      done: number;
+      total: number;
+      error: string | null;
+    } | null;
+    printFiles: {
+      id: string;
+      rowNo: number | null;
+      kind: string;
+      fileName: string;
+      bytes: number;
+    }[];
   }[];
 };
 
@@ -202,7 +231,7 @@ export async function listPaidOrdersForAdmin(db: Db, limit = 25): Promise<AdminO
   const { data, error } = await db
     .from("orders")
     .select(
-      "id, order_number, status, customer_email, currency, total_minor, paid_at, order_items ( line_no, product_name, design_name, quantity, proofs ( version, status ) )",
+      "id, order_number, status, customer_email, currency, total_minor, paid_at, order_items ( line_no, product_name, design_name, quantity, proofs ( version, status ), print_jobs ( status, done_rows, total_rows, error, created_at ), print_files ( id, row_no, kind, file_name, bytes ) )",
     )
     .not("status", "in", "(quote,cancelled)")
     .order("paid_at", { ascending: false })
@@ -227,6 +256,24 @@ export async function listPaidOrdersForAdmin(db: Db, limit = 25): Promise<AdminO
           [...l.proofs]
             .sort((a, b) => b.version - a.version)
             .map((p) => ({ version: p.version, status: p.status }))[0] ?? null,
+        printJob:
+          [...l.print_jobs]
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+            .map((j) => ({
+              status: j.status,
+              done: j.done_rows,
+              total: j.total_rows,
+              error: j.error,
+            }))[0] ?? null,
+        printFiles: [...l.print_files]
+          .sort((a, b) => (a.row_no ?? 0) - (b.row_no ?? 0) || a.kind.localeCompare(b.kind))
+          .map((f) => ({
+            id: f.id,
+            rowNo: f.row_no,
+            kind: f.kind,
+            fileName: f.file_name,
+            bytes: f.bytes,
+          })),
       })),
   }));
 }

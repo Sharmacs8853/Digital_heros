@@ -454,6 +454,137 @@ export type Database = {
           },
         ]
       }
+      print_files: {
+        Row: {
+          bytes: number
+          created_at: string
+          dpi: number
+          file_name: string
+          id: string
+          job_id: string
+          kind: string
+          order_id: string
+          order_item_id: string
+          row_no: number | null
+          storage_path: string
+        }
+        Insert: {
+          bytes: number
+          created_at?: string
+          dpi: number
+          file_name: string
+          id?: string
+          job_id: string
+          kind: string
+          order_id: string
+          order_item_id: string
+          row_no?: number | null
+          storage_path: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          dpi?: number
+          file_name?: string
+          id?: string
+          job_id?: string
+          kind?: string
+          order_id?: string
+          order_item_id?: string
+          row_no?: number | null
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_files_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "print_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_files_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_files_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      print_jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          done_rows: number
+          error: string | null
+          finished_at: string | null
+          id: string
+          locked_until: string | null
+          order_id: string
+          order_item_id: string
+          proof_id: string
+          status: Database["public"]["Enums"]["print_job_status"]
+          total_rows: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          done_rows?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          locked_until?: string | null
+          order_id: string
+          order_item_id: string
+          proof_id: string
+          status?: Database["public"]["Enums"]["print_job_status"]
+          total_rows: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          done_rows?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          locked_until?: string | null
+          order_id?: string
+          order_item_id?: string
+          proof_id?: string
+          status?: Database["public"]["Enums"]["print_job_status"]
+          total_rows?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_jobs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_jobs_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_jobs_proof_id_fkey"
+            columns: ["proof_id"]
+            isOneToOne: false
+            referencedRelation: "proofs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           base_rate: number
@@ -712,6 +843,57 @@ export type Database = {
         }
         Relationships: []
       }
+      variable_data_sets: {
+        Row: {
+          columns: string[]
+          file_name: string
+          id: string
+          order_id: string
+          order_item_id: string
+          row_count: number
+          rows: Json
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          columns: string[]
+          file_name: string
+          id?: string
+          order_id: string
+          order_item_id: string
+          row_count: number
+          rows: Json
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          columns?: string[]
+          file_name?: string
+          id?: string
+          order_id?: string
+          order_item_id?: string
+          row_count?: number
+          rows?: Json
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "variable_data_sets_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "variable_data_sets_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: true
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       volume_tiers: {
         Row: {
           discount_bps: number
@@ -750,6 +932,10 @@ export type Database = {
         Args: { p_product_id: string }
         Returns: undefined
       }
+      claim_print_job: {
+        Args: { p_job_id: string; p_lease_seconds: number }
+        Returns: Database["public"]["Tables"]["print_jobs"]["Row"][]
+      }
       decide_proof: {
         Args: { p_approve: boolean; p_comment: string; p_proof_id: string }
         Returns: Database["public"]["Enums"]["proof_status"]
@@ -777,6 +963,7 @@ export type Database = {
         | "completed"
         | "cancelled"
       pricing_model: "area" | "fixed" | "per_item"
+      print_job_status: "queued" | "running" | "done" | "failed"
       proof_status: "pending" | "approved" | "changes_requested" | "superseded"
     }
     CompositeTypes: {
@@ -919,6 +1106,7 @@ export const Constants = {
         "cancelled",
       ],
       pricing_model: ["area", "fixed", "per_item"],
+      print_job_status: ["queued", "running", "done", "failed"],
       proof_status: ["pending", "approved", "changes_requested", "superseded"],
     },
   },
