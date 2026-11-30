@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
-  fitText,
-  MM_PER_PT,
+  layoutText,
   safeRect,
   type DesignElement,
   type EditorAction,
@@ -290,37 +289,27 @@ function TextView({
   measure: MeasureText;
   showOverflow: boolean;
 }) {
-  const fit = fitText(el, measure);
-  const sizeMm = fit.fontSizePt * MM_PER_PT;
-  const spacing = (fit.tracking / 1000) * sizeMm;
-  // SVG adds letter-spacing after the LAST glyph too; shift to keep visual alignment.
-  const anchor = { left: "start", center: "middle", right: "end" } as const;
-  const x =
-    el.align === "left"
-      ? el.x
-      : el.align === "center"
-        ? el.x + el.width / 2 + spacing / 2
-        : el.x + el.width + spacing;
-  const top = el.y + (el.height - fit.heightMm) / 2;
+  // Same layout function as the server print engine, so proof = editor.
+  const layout = layoutText(el, measure);
 
   return (
     <>
       <text
-        textAnchor={anchor[el.align]}
+        textAnchor={layout.anchor}
         dominantBaseline="central"
         fill={el.color}
-        fontSize={sizeMm}
+        fontSize={layout.fontSizeMm}
         fontWeight={el.fontWeight}
-        letterSpacing={spacing}
+        letterSpacing={layout.letterSpacingMm}
         style={{ fontFamily: fontCss(el.fontFamily), whiteSpace: "pre" }}
       >
-        {fit.lines.map((line, i) => (
-          <tspan key={i} x={x} y={top + (i + 0.5) * sizeMm * el.lineHeight}>
-            {line}
+        {layout.lines.map((line, i) => (
+          <tspan key={i} x={layout.x} y={line.y}>
+            {line.text}
           </tspan>
         ))}
       </text>
-      {showOverflow && !fit.fits && (
+      {showOverflow && !layout.fits && (
         <rect
           x={el.x}
           y={el.y}

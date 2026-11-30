@@ -10,7 +10,7 @@ import { publicEnv } from "@/lib/env/public";
  *    and RLS (see server/shared/auth.ts). Never rely on this file alone.
  */
 
-const SIGNED_IN_ONLY = ["/account", "/admin"];
+const SIGNED_IN_ONLY = ["/account", "/admin", "/cart", "/orders"];
 const GUEST_ONLY = ["/login", "/signup"];
 
 const matches = (pathname: string, prefixes: string[]) =>

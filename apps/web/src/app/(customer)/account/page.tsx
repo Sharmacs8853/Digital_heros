@@ -6,6 +6,15 @@ import Link from "next/link";
 import { requireUser } from "@/server/shared/auth";
 import { createServerDb } from "@/server/shared/supabase-server";
 import { listDesigns } from "@/server/modules/designs";
+import { listOrders } from "@/server/modules/orders";
+import {
+  formatMoney,
+  formatOrderNumber,
+  isPlacedOrder,
+  money,
+  ORDER_STATUS_LABELS,
+  type CurrencyCode,
+} from "@dh/core";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -18,6 +27,15 @@ export default function AccountPage() {
         <AccountOverview />
       </Suspense>
 
+      <section className="flex flex-col gap-4" aria-labelledby="orders-heading">
+        <h2 id="orders-heading" className="font-display text-xl font-semibold">
+          My orders
+        </h2>
+        <Suspense fallback={<div className="h-32 animate-pulse rounded-card bg-line/40" />}>
+          <MyOrders />
+        </Suspense>
+      </section>
+
       <section className="flex flex-col gap-4" aria-labelledby="designs-heading">
         <h2 id="designs-heading" className="font-display text-xl font-semibold">
           My designs
@@ -27,6 +45,49 @@ export default function AccountPage() {
         </Suspense>
       </section>
     </main>
+  );
+}
+
+async function MyOrders() {
+  await requireUser("/account");
+  const orders = (await listOrders(await createServerDb())).filter((o) => isPlacedOrder(o.status));
+
+  if (orders.length === 0) {
+    return (
+      <p className="rounded-card border border-line bg-paper-raised p-6 text-sm text-ink-muted">
+        No orders yet.
+      </p>
+    );
+  }
+
+  const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" });
+  return (
+    <ul className="flex flex-col divide-y divide-line rounded-card border border-line bg-paper-raised">
+      {orders.map((order) => (
+        <li key={order.id}>
+          <Link
+            href={`/orders/${order.id}`}
+            className="flex items-center justify-between gap-4 px-5 py-4 transition-colors duration-(--duration-fast) hover:bg-paper"
+          >
+            <span className="flex flex-col gap-0.5">
+              <span className="font-mono text-sm font-medium">
+                {formatOrderNumber(order.orderNumber)}
+              </span>
+              <span className="text-sm text-ink-muted">
+                {dateFormat.format(new Date(order.paidAt ?? order.createdAt))} · {order.itemCount}{" "}
+                {order.itemCount === 1 ? "item" : "items"}
+              </span>
+            </span>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <Badge tone="success">{ORDER_STATUS_LABELS[order.status]}</Badge>
+              <span className="font-mono text-sm">
+                {formatMoney(money(order.totalMinor, order.currency as CurrencyCode))}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

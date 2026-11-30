@@ -16,6 +16,8 @@ import {
   type PrintArea,
 } from "@dh/core";
 import { Alert, Button, buttonVariants, Input, Label } from "@/components/atoms";
+// Cross-feature use is deliberate: the designer is where a design becomes an order line.
+import { AddToCart } from "@/features/cart";
 import { saveDesignRemote, uploadAsset } from "../lib/design-api";
 import { loadBrowserMeasure } from "../lib/fonts";
 import { DesignCanvas } from "./DesignCanvas";
@@ -37,6 +39,9 @@ export type DesignEditorProps = {
   assetUrls: Record<string, string>;
   /** localStorage key for the on-device draft of a NEW (unsaved) design. */
   draftKey: string;
+  /** Quantity chosen on the product page, and the product's minimum. */
+  initialQuantity: number;
+  minQuantity: number;
   backHref: string;
 };
 
@@ -48,6 +53,7 @@ type Notice = { tone: "success" | "danger" | "info"; text: string } | null;
  */
 export function DesignEditor(props: DesignEditorProps) {
   const { productSlug, productName, config, printArea, minDpi, design, draftKey, backHref } = props;
+  const { initialQuantity, minQuantity } = props;
   const router = useRouter();
 
   const [state, dispatch] = useReducer(editorReducer, null, () =>
@@ -273,6 +279,21 @@ export function DesignEditor(props: DesignEditorProps) {
               : "Not saved yet — a draft is kept on this device."}
           </p>
         </div>
+
+        <AddToCart
+          designId={designId}
+          initialQuantity={initialQuantity}
+          minQuantity={minQuantity}
+          blockedReason={
+            !designId
+              ? "Save the design first, then add it to your cart."
+              : dirty
+                ? "Save your changes first."
+                : hasBlockingIssues(issues)
+                  ? "Fix the design errors below first."
+                  : null
+          }
+        />
 
         <div className="rounded-card border border-line bg-paper-raised p-4">
           {selected?.type === "text" && measure ? (

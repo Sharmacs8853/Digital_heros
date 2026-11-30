@@ -90,10 +90,18 @@ async function Designer({ params, searchParams }: Pick<Props, "params" | "search
         design={saved ? { id: saved.id, name: saved.name, document: saved.document } : null}
         assetUrls={assetUrls}
         draftKey={`dh:draft:${user.id}:${slug}:${sizeKey}:${optionKey}`}
+        initialQuantity={initialQuantity(query.q, ctx.product.qtyRules.min)}
+        minQuantity={ctx.product.qtyRules.min}
         backHref={`${productHref}`}
       />
     </>
   );
+}
+
+/** Quantity carried over from the product page (?q=); the cart API re-validates it. */
+function initialQuantity(raw: string | string[] | undefined, min: number): number {
+  const value = Number(Array.isArray(raw) ? raw[0] : raw);
+  return Number.isSafeInteger(value) && value >= min ? value : min;
 }
 
 function Problem({ message, backHref }: { message: string; backHref: string }) {

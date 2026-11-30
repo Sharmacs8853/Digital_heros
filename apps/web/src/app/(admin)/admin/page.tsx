@@ -1,10 +1,19 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { formatMoney } from "@dh/core";
+import {
+  formatMoney,
+  formatOrderNumber,
+  money,
+  ORDER_STATUS_LABELS,
+  PROOF_STATUS_LABELS,
+  type CurrencyCode,
+} from "@dh/core";
 import { Badge } from "@/components/atoms";
+import { SendProofButton } from "@/features/proofs";
 import { requireAdmin } from "@/server/shared/auth";
 import { createServerDb } from "@/server/shared/supabase-server";
 import { listProductsForAdmin } from "@/server/modules/catalog";
+import { listPaidOrdersForAdmin } from "@/server/modules/orders";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -14,12 +23,103 @@ export default function AdminPage() {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-5 py-12">
       <header className="flex flex-col gap-1">
         <p className="font-mono text-xs tracking-[0.2em] text-ink-muted uppercase">Admin</p>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Catalogue</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">Recent orders</h1>
       </header>
+      <Suspense fallback={<div className="h-48 animate-pulse rounded-card bg-line/40" />}>
+        <AdminOrders />
+      </Suspense>
+
+      <h2 className="font-display text-2xl font-bold tracking-tight">Catalogue</h2>
       <Suspense fallback={<div className="h-64 animate-pulse rounded-card bg-line/40" />}>
         <AdminCatalogue />
       </Suspense>
     </main>
+  );
+}
+
+async function AdminOrders() {
+  await requireAdmin("/admin");
+  const orders = await listPaidOrdersForAdmin(await createServerDb());
+  if (orders.length === 0) {
+    return <p className="text-sm text-ink-muted">No paid orders yet.</p>;
+  }
+
+  const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const renderHref = (orderId: string, lineNo: number, format: "png" | "pdf") =>
+    `/api/v1/admin/orders/${orderId}/lines/${lineNo}/render?format=${format}`;
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {orders.map((order) => (
+        <li key={order.id} className="rounded-card border border-line bg-paper-raised p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-sm font-medium">{formatOrderNumber(order.orderNumber)}</p>
+            <div className="flex items-center gap-2">
+              <Badge tone="success">{ORDER_STATUS_LABELS[order.status]}</Badge>
+              <span className="font-mono text-sm">
+                {formatMoney(money(order.totalMinor, order.currency as CurrencyCode))}
+              </span>
+            </div>
+          </div>
+          <p className="text-xs text-ink-muted">
+            {order.customerEmail}
+            {order.paidAt && ` · paid ${date.format(new Date(order.paidAt))}`}
+          </p>
+          <ul className="mt-3 flex flex-col gap-1.5 border-t border-line pt-3">
+            {order.lines.map((line) => (
+              <li
+                key={line.lineNo}
+                className="flex flex-wrap items-center justify-between gap-2 text-sm"
+              >
+                <span className="flex flex-col gap-0.5">
+                  <span>
+                    L{line.lineNo} · {line.designName}{" "}
+                    <span className="text-ink-muted">
+                      ({line.productName}, {line.quantity} units)
+                    </span>
+                  </span>
+                  <span className="text-xs text-ink-muted">
+                    {line.latestProof
+                      ? `Proof v${line.latestProof.version}: ${PROOF_STATUS_LABELS[line.latestProof.status]}`
+                      : "No proof sent yet"}
+                  </span>
+                </span>
+                <span className="flex items-center gap-3 font-mono text-xs">
+                  {line.latestProof?.status !== "approved" && (
+                    <SendProofButton
+                      orderId={order.id}
+                      lineNo={line.lineNo}
+                      label={
+                        line.latestProof
+                          ? `Send proof v${line.latestProof.version + 1}`
+                          : "Send proof v1"
+                      }
+                    />
+                  )}
+                  {/* Plain <a>: these are file downloads from an API route, not pages. */}
+                  <a
+                    className="text-accent underline-offset-4 hover:underline"
+                    href={renderHref(order.id, line.lineNo, "png")}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    PNG
+                  </a>
+                  <a
+                    className="text-accent underline-offset-4 hover:underline"
+                    href={renderHref(order.id, line.lineNo, "pdf")}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    PDF
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }
 

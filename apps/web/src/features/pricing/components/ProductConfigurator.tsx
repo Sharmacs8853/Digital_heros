@@ -73,7 +73,7 @@ export function ProductConfigurator({ product, loginHref }: ProductConfiguratorP
     const resolved = Object.fromEntries(result.breakdown.selections.map((s) => [s.group, s.value]));
     const config = { widthMm: request.widthMm, heightMm: request.heightMm, options: resolved };
     return resolvePrintArea(product, config)
-      ? `/products/${product.slug}/design?${toDesignSearch(config)}`
+      ? `/products/${product.slug}/design?${toDesignSearch(config)}&q=${result.breakdown.quantity}`
       : null;
   })();
 

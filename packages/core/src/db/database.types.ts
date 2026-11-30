@@ -39,6 +39,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      cart_items: {
+        Row: {
+          created_at: string
+          design_id: string
+          id: string
+          quantity: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          design_id: string
+          id?: string
+          quantity: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          design_id?: string
+          id?: string
+          quantity?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_items_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "designs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       designs: {
         Row: {
           config: Json
@@ -194,6 +229,177 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      order_items: {
+        Row: {
+          breakdown: Json
+          config: Json
+          design_document: Json
+          design_id: string | null
+          design_name: string
+          id: string
+          line_no: number
+          order_id: string
+          pricing_version: number
+          product_id: string
+          product_name: string
+          product_slug: string
+          quantity: number
+          total_minor: number
+        }
+        Insert: {
+          breakdown: Json
+          config: Json
+          design_document: Json
+          design_id?: string | null
+          design_name: string
+          id?: string
+          line_no: number
+          order_id: string
+          pricing_version: number
+          product_id: string
+          product_name: string
+          product_slug: string
+          quantity: number
+          total_minor: number
+        }
+        Update: {
+          breakdown?: Json
+          config?: Json
+          design_document?: Json
+          design_id?: string | null
+          design_name?: string
+          id?: string
+          line_no?: number
+          order_id?: string
+          pricing_version?: number
+          product_id?: string
+          product_name?: string
+          product_slug?: string
+          quantity?: number
+          total_minor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "designs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_status_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          from_status: Database["public"]["Enums"]["order_status"] | null
+          id: number
+          note: string | null
+          order_id: string
+          to_status: Database["public"]["Enums"]["order_status"]
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          from_status?: Database["public"]["Enums"]["order_status"] | null
+          id?: never
+          note?: string | null
+          order_id: string
+          to_status: Database["public"]["Enums"]["order_status"]
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          from_status?: Database["public"]["Enums"]["order_status"] | null
+          id?: never
+          note?: string | null
+          order_id?: string
+          to_status?: Database["public"]["Enums"]["order_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          created_at: string
+          currency: string
+          customer_email: string
+          discount_minor: number
+          id: string
+          net_minor: number
+          order_number: number
+          paid_at: string | null
+          setup_fees_minor: number
+          status: Database["public"]["Enums"]["order_status"]
+          stripe_checkout_session_id: string | null
+          stripe_payment_intent_id: string | null
+          subtotal_net_minor: number
+          tax_minor: number
+          total_minor: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          currency: string
+          customer_email: string
+          discount_minor: number
+          id?: string
+          net_minor: number
+          order_number?: never
+          paid_at?: string | null
+          setup_fees_minor: number
+          status?: Database["public"]["Enums"]["order_status"]
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          subtotal_net_minor: number
+          tax_minor: number
+          total_minor: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          customer_email?: string
+          discount_minor?: number
+          id?: string
+          net_minor?: number
+          order_number?: never
+          paid_at?: string | null
+          setup_fees_minor?: number
+          status?: Database["public"]["Enums"]["order_status"]
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          subtotal_net_minor?: number
+          tax_minor?: number
+          total_minor?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       price_quotes: {
         Row: {
@@ -356,6 +562,129 @@ export type Database = {
         }
         Relationships: []
       }
+      proof_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          comment: string | null
+          created_at: string
+          id: number
+          order_id: string
+          proof_id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          comment?: string | null
+          created_at?: string
+          id?: never
+          order_id: string
+          proof_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          comment?: string | null
+          created_at?: string
+          id?: never
+          order_id?: string
+          proof_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proof_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proof_events_proof_id_fkey"
+            columns: ["proof_id"]
+            isOneToOne: false
+            referencedRelation: "proofs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proofs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_comment: string | null
+          decided_at: string | null
+          decided_by: string | null
+          design_document: Json
+          id: string
+          image_path: string
+          order_id: string
+          order_item_id: string
+          status: Database["public"]["Enums"]["proof_status"]
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_comment?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          design_document: Json
+          id?: string
+          image_path: string
+          order_id: string
+          order_item_id: string
+          status?: Database["public"]["Enums"]["proof_status"]
+          version: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_comment?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          design_document?: Json
+          id?: string
+          image_path?: string
+          order_id?: string
+          order_item_id?: string
+          status?: Database["public"]["Enums"]["proof_status"]
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proofs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proofs_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stripe_events: {
+        Row: {
+          id: string
+          received_at: string
+          type: string
+        }
+        Insert: {
+          id: string
+          received_at?: string
+          type: string
+        }
+        Update: {
+          id?: string
+          received_at?: string
+          type?: string
+        }
+        Relationships: []
+      }
       tax_rates: {
         Row: {
           code: string
@@ -421,11 +750,34 @@ export type Database = {
         Args: { p_product_id: string }
         Returns: undefined
       }
+      decide_proof: {
+        Args: { p_approve: boolean; p_comment: string; p_proof_id: string }
+        Returns: Database["public"]["Enums"]["proof_status"]
+      }
       is_admin: { Args: never; Returns: boolean }
+      mark_order_paid: {
+        Args: {
+          p_amount_minor: number
+          p_currency: string
+          p_order_id: string
+          p_payment_intent_id: string
+          p_session_id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "customer" | "admin"
+      order_status:
+        | "quote"
+        | "order"
+        | "artwork"
+        | "proof"
+        | "production"
+        | "completed"
+        | "cancelled"
       pricing_model: "area" | "fixed" | "per_item"
+      proof_status: "pending" | "approved" | "changes_requested" | "superseded"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -557,7 +909,17 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["customer", "admin"],
+      order_status: [
+        "quote",
+        "order",
+        "artwork",
+        "proof",
+        "production",
+        "completed",
+        "cancelled",
+      ],
       pricing_model: ["area", "fixed", "per_item"],
+      proof_status: ["pending", "approved", "changes_requested", "superseded"],
     },
   },
 } as const

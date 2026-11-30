@@ -10,4 +10,13 @@ export {
   type SizeRules,
 } from "./schemas";
 export type { DecimalInput } from "./decimal";
+export {
+  addToCartSchema,
+  MAX_CART_LINES,
+  sumBreakdowns,
+  updateCartItemSchema,
+  type AddToCartRequest,
+  type CartTotals,
+  type UpdateCartItemRequest,
+} from "./cart";
 export type * from "./types";

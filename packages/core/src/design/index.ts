@@ -18,6 +18,7 @@ export {
   type ValidateDesignOptions,
 } from "./validate";
 export { applyRecord, extractFields } from "./variable-data";
+export { layoutText, renderDesignSvg, type RenderSvgOptions, type TextLayout } from "./render-svg";
 export { fromDesignSearch, toDesignSearch, type DesignLinkConfig } from "./design-link";
 export {
   assetPaths,

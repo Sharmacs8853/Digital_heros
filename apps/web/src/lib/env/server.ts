@@ -8,8 +8,21 @@ import { z } from "zod";
 const serverEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   // Optional until the phase that needs them; tighten to required when the feature ships.
-  STRIPE_SECRET_KEY: z.string().optional(),
-  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  // Empty strings in .env count as "not set".
+  STRIPE_SECRET_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined)
+    .refine(
+      (v) => !v || v.startsWith("sk_test_") || v.startsWith("sk_live_") || v.startsWith("rk_"),
+      {
+        message: "STRIPE_SECRET_KEY must start with sk_test_ (or sk_live_ in production)",
+      },
+    ),
+  STRIPE_WEBHOOK_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
   RESEND_API_KEY: z.string().optional(),
   APP_EMAIL_FROM: z.string().optional(),
 });
