@@ -1,14 +1,50 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import {
+  Cormorant_Garamond,
+  Hanken_Grotesk,
+  IBM_Plex_Mono,
+  Inter,
+  JetBrains_Mono,
+  Space_Grotesk,
+} from "next/font/google";
+import { SiteFooter, SiteHeader } from "@/components/organisms";
 import { AuthNav } from "./_components/AuthNav";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 // Self-hosted at build time by next/font (no runtime request to Google).
-const display = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"] });
-const body = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const mono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
+
+// Site UI: a high-contrast Garamond for headings (italic for accent words), a compact
+// grotesque for dense specs on a phone, and a technical mono for numbers.
+const display = Cormorant_Garamond({
+  variable: "--font-cormorant",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+});
+const body = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"] });
+const mono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+// Designer fonts: customers set their artwork in these, and the print engine ships
+// the same TTFs (assets/fonts). Not preloaded — only the editor needs them.
+const designInter = Inter({ variable: "--font-inter", subsets: ["latin"], preload: false });
+const designSpace = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  preload: false,
+});
+const designMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  preload: false,
+});
+
+const fontVariables = [display, body, mono, designInter, designSpace, designMono]
+  .map((f) => f.variable)
+  .join(" ");
 
 export const metadata: Metadata = {
   title: {
@@ -25,23 +61,26 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${fontVariables} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <header className="border-b border-line">
-          <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-5">
-            <Link href="/" className="font-display text-lg font-bold tracking-tight">
-              Digital Heroes
-            </Link>
-            {/* Session-dependent: streams in; the rest of the page stays static. */}
-            <Suspense fallback={<div className="h-9 w-32" />}>
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-control bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          Skip to content
+        </a>
+        <SiteHeader
+          actions={
+            // Session-dependent: streams in; the rest of the header stays static.
+            <Suspense fallback={<div className="h-9 w-40" />}>
               <AuthNav />
             </Suspense>
-          </div>
-        </header>
-        {children}
+          }
+        />
+        <div id="main" className="flex flex-1 flex-col">
+          {children}
+        </div>
+        <SiteFooter />
       </body>
     </html>
   );

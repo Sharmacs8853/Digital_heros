@@ -25,9 +25,9 @@
   --color-info: #2b5c8a;
 
   /* Typography: geometric display, legible body, mono for specs & IDs */
-  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   /* Shape */
   --radius-control: 0.5rem;
@@ -37,11 +37,135 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 120ms;
   --duration-base: 200ms;
+  --duration-slow: 700ms;
+
+  /* Tailwind animation utilities: animate-fade-up, animate-float, animate-marquee */
+  /* Delay comes from --i (set inline per item) so lists animate in one by one. */
+  --animate-fade-up: fade-up var(--duration-slow) var(--ease-out-soft) calc(var(--i, 0) * 80ms) both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-kenburns: kenburns 16s var(--ease-out-soft) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(var(--tilt, 0deg));
+    }
+    50% {
+      transform: translateY(-10px) rotate(var(--tilt, 0deg));
+    }
+  }
+
+  /* Slow zoom-out on hero photos */
+  @keyframes kenburns {
+    from {
+      transform: scale(1.14);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+@layer components {
+  /*
+   * Scroll reveal with CSS scroll-driven animations (no JavaScript). Browsers
+   * without support simply show the content, so nothing is ever hidden.
+   */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+
+    /* Photo drifts slower than the page while its band scrolls past (parallax). */
+    .parallax {
+      animation: parallax-drift linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+
+  @keyframes parallax-drift {
+    from {
+      transform: translateY(-12%) scale(1.25);
+    }
+    to {
+      transform: translateY(12%) scale(1.25);
+    }
+  }
+
+  /* Fine film grain over dark photo sections, so gradients don't band. */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /*
+   * Accent words: accent colour + a hand-drawn marker stroke underneath that
+   * "draws" itself in on load. Stays legible and works across line breaks.
+   */
+  .scribble {
+    color: var(--color-accent);
+    font-family: var(--font-display);
+    font-style: italic;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9C38 3 68 13 106 7s64-3 91 1' fill='none' stroke='%23e0531f' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 0 96%;
+    background-size: 100% 0.3em;
+    padding-bottom: 0.1em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    animation: scribble-in 900ms var(--ease-out-soft) 400ms both;
+  }
+
+  @keyframes scribble-in {
+    from {
+      background-size: 0% 0.3em;
+    }
+  }
+
+  /* Subtle paper texture behind hero sections: dotted grid, like a cutting mat. */
+  .bg-mat {
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--color-ink) 14%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+  }
 }
 
 @layer base {
   html {
     color-scheme: light;
+    scroll-behavior: smooth;
+    /* Anchored sections are not hidden under the sticky header. */
+    scroll-padding-top: 5rem;
   }
 
   body {
@@ -50,16 +174,26 @@
     font-family: var(--font-sans);
   }
 
+  /* Cormorant defaults to old-style figures; prices, sizes and bib numbers read better lining. */
+  .font-display,
+  .scribble {
+    font-variant-numeric: lining-nums;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
